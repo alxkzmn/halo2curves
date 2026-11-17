@@ -389,6 +389,15 @@ pub(crate) fn impl_field(input: TokenStream) -> TokenStream {
             const ZERO: Self = Self::zero();
             const ONE: Self = Self::one();
 
+            // Aeneas represents a trait implementation as a record of its methods.
+            // The inherited Field::is_zero needs that same record to read ZERO,
+            // creating a dependency cycle that stops Lean generation. Calling the
+            // concrete zero constructor avoids the cycle and keeps ff's constant-time
+            // comparison: Field::ZERO is defined as Self::zero() immediately above.
+            fn is_zero(&self) -> subtle::Choice {
+                self.ct_eq(&Self::zero())
+            }
+
             fn random(mut rng: impl RngCore) -> Self {
                 let mut wide = [0u8; Self::SIZE * 2];
                 rng.fill_bytes(&mut wide);
